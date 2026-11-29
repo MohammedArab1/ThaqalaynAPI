@@ -53,18 +53,25 @@ func GetBookId(book webappAPI.BookItem) string {
 	return bookId
 }
 
+// GetHadithURL returns the Thaqalayn website URL for a hadith.
+// The first path segment is the URL pointer of the book volume, not the book number.
+// For example, Al-Kafi volume 2 has book number 1 and book URL pointer 2.
+func GetHadithURL(bookUrlPointer int, bookSectionNumber int, chapterNumber int, hadithNumber int) string {
+	return fmt.Sprintf(`https://thaqalayn.net/hadith/%d/%d/%d/%d`, bookUrlPointer, bookSectionNumber, chapterNumber, hadithNumber)
+}
+
 // GetBookInfo takes a list of hadiths for a particular object and returns a BookInfo object
 func (a *APIClient) GetBookInfo(thaqalaynBookUrlPointer int, hadiths []APIV2) (*BookInfo, error) {
 	book, _ := a.WebAppApiService.FetchBook(thaqalaynBookUrlPointer)
 	imageId := thaqalaynBookUrlPointer
 	if *book.Book.CurrentVolume > 1 {
-		imageId = thaqalaynBookUrlPointer - (*book.Book.CurrentVolume-1)
+		imageId = thaqalaynBookUrlPointer - (*book.Book.CurrentVolume - 1)
 	}
 	bookInfo := BookInfo{
 		BookId:          GetBookId(*book.Book),
 		BookName:        *book.Book.NameEn,
 		BookDescription: *book.Book.BlurbEn,
-		BookCover:       fmt.Sprintf("https://thaqalayn.net/css/images/%d-round.jpeg",imageId),
+		BookCover:       fmt.Sprintf("https://thaqalayn.net/css/images/%d-round.jpeg", imageId),
 		EnglishName:     *book.Book.NameEnTl,
 		Translator:      book.Book.Translator.NameEn,
 		Author:          book.Book.Author.NameEn,
@@ -132,7 +139,7 @@ func (a *APIClient) FetchHadiths(bookUrlPointer int) ([]APIV2, *BookInfo, []weba
 					Chapter:             *chapter.Name,
 					Author:              book.Book.Author.NameEn,
 					Translator:          book.Book.Translator.NameEn,
-					URL:                 fmt.Sprintf(`https://thaqalayn.net/hadith/%d/%d/%d/%d`, *book.Book.Number, *bookSection.SectionNumber, *chapter.Number, *hadith.Number),
+					URL:                 GetHadithURL(bookUrlPointer, *bookSection.SectionNumber, *chapter.Number, *hadith.Number),
 					ArabicText:          *hadith.TextAr,
 					EnglishText:         *hadith.TextEn,
 					ChapterInCategoryId: *chapter.Number,

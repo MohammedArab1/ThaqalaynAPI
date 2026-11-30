@@ -180,6 +180,25 @@ func ScrapeAll(config *config.Config) error {
 		return fmt.Errorf("error fetching all book ids: %w", err)
 	}
 
+	// The webapp book list can be stale and omit books that are still available.
+	// Add IDs from existing data files so a full scrape does not drop known books.
+	if config.Flags.SingleBook == 0 {
+		knownBookIds := make(map[int]bool, len(webAppAPIBookIds.Books))
+		for _, book := range webAppAPIBookIds.Books {
+			if book.Number != nil {
+				knownBookIds[*book.Number] = true
+			}
+		}
+		for _, bookId := range files.FindBookDataFileIds(config.Flags.DataPath) {
+			if knownBookIds[bookId] {
+				continue
+			}
+			number := bookId
+			webAppAPIBookIds.Books = append(webAppAPIBookIds.Books, webappAPI.BookId{Number: &number})
+			knownBookIds[bookId] = true
+		}
+	}
+
 	//check if singleBookId is given, if so, only scrape that book
 	if config.Flags.SingleBook != 0 {
 		bookIdsString := []string{}
